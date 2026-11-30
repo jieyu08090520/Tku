@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>淡江大學｜校園生態圖鑑</title>
+
+<link rel="stylesheet" href="css/style.css">
+
+<script defer src="js/cloud-config.js"></script>
+
+<style>
+
+.gallery-frame {
+
+    width: 100%;
+    height: 1150px;
+
+    border: 0;
+
+    border-radius: 14px;
+
+    background: #f5f7f1;
+
+}
+
+.gallery-actions {
+
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin: 18px 0;
+
+}
+
+.gallery-actions a,
+.gallery-actions button {
+
+    min-height: 44px;
+
+}
+
+.guide-grid {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+
+    gap: 14px;
+
+}
+
+.guide-card {
+
+    background: #f5f8f2;
+
+    border: 1px solid #cedcc9;
+
+    padding: 18px;
+
+    border-radius: 12px;
+
+    min-width: 0;
+
+}
+
+.guide-card h3 {
+
+    color: #245b40;
+
+    margin-top: 0;
+
+}
+
+@media(max-width:768px) {
+
+    .guide-grid {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .gallery-frame {
+
+        height: 1050px;
+
+    }
+
+    .gallery-actions {
+
+        flex-direction: column;
+
+    }
+
+    .gallery-actions a,
+    .gallery-actions button {
+
+        text-align: center;
+
+        font-size: 16px;
+
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+    <a class="brand" href="index.html">
+        淡江校園生態 <small>｜生態智慧探索</small>
+    </a>
+
+    <nav>
+
+        <a href="index.html">首頁</a>
+
+        <a href="map.html">探索地圖</a>
+
+        <a href="plants.html"
+           aria-current="page">植物圖鑑</a>
+
+        <a href="learning.html">學習任務</a>
+
+        <a href="dashboard.html">成效分析</a>
+
+    </nav>
+
+</header>
+
+<main>
+
+    <section class="hero">
+
+        <span class="eyebrow">
+            TAMKANG UNIVERSITY
+        </span>
+
+        <h1>校園生態智慧圖鑑</h1>
+
+        <p>
+            透過實地探索、照片紀錄與GPS定位，
+            共同建立淡江大學校園生態資料庫。
+        </p>
+
+        <a class="btn secondary" href="map.html">
+            開始校園生態探索
+        </a>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>實地生態觀察紀錄</h2>
+
+        <p>
+            此區域會顯示學生提交至雲端的
+            生態觀察照片、GPS位置、觀察站、
+            溫度及觀察內容。
+        </p>
+
+        <div class="gallery-actions">
+
+            <a class="btn"
+               href="learning.html#observe">
+
+                ＋ 新增生態觀察紀錄
+
+            </a>
+
+            <button id="reloadGallery"
+                    class="secondary">
+
+                重新整理圖鑑
+
+            </button>
+
+            <a id="openGallery"
+               class="btn secondary"
+               target="_blank"
+               rel="noopener noreferrer"
+               hidden>
+
+                全螢幕開啟圖鑑
+
+            </a>
+
+        </div>
+
+        <p id="galleryStatus" role="status">
+
+            正在設定雲端圖鑑...
+
+        </p>
+
+        <iframe id="galleryFrame"
+                class="gallery-frame"
+                title="校園生態雲端圖鑑"
+                hidden>
+        </iframe>
+
+        <p class="note">
+
+            圖鑑資料由參與者共同建立，
+            未經確認的名稱不代表正式物種鑑定。
+
+        </p>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>植物辨識指引</h2>
+
+        <div class="guide-grid">
+
+            <article class="guide-card">
+
+                <h3>🌿 葉形與葉緣</h3>
+
+                <p>
+                    觀察葉片是圓形、狹長
+                    或其他形狀，
+                    葉緣是否具有鋸齒。
+                </p>
+
+            </article>
+
+            <article class="guide-card">
+
+                <h3>🌱 葉序</h3>
+
+                <p>
+                    觀察葉片在枝條上的排列，
+                    如互生、對生或輪生。
+                </p>
+
+            </article>
+
+            <article class="guide-card">
+
+                <h3>🌸 花果及樹皮</h3>
+
+                <p>
+                    紀錄花色、果實外觀及
+                    樹皮紋理，不任意採摘。
+                </p>
+
+            </article>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+
+    淡江大學校園生態智慧探索平台 V2.2
+
+    <br>
+
+    校園環境教育與數位互動教材專案
+
+</footer>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const frame =
+        document.getElementById("galleryFrame");
+
+    const status =
+        document.getElementById("galleryStatus");
+
+    const open =
+        document.getElementById("openGallery");
+
+    const reload =
+        document.getElementById("reloadGallery");
+
+    let url;
+
+    try {
+
+        url = new URL(window.ECO_CLOUD_URL);
+
+        if (
+            url.protocol !== "https:" ||
+            url.hostname !== "script.google.com" ||
+            !url.pathname.endsWith("/exec")
+        ) {
+
+            throw new Error();
+
+        }
+
+    } catch (_) {
+
+        status.textContent =
+            "尚未設定雲端圖鑑網址，" +
+            "請修改 js/cloud-config.js。";
+
+        reload.disabled = true;
+
+        return;
+
+    }
+
+    frame.hidden = false;
+
+    open.hidden = false;
+
+    open.href = url.href;
+
+    function load() {
+
+        const fresh = new URL(url.href);
+
+        fresh.searchParams.set(
+            "refresh",
+            String(Date.now())
+        );
+
+        frame.src = fresh.href;
+
+        status.textContent =
+            "若內嵌圖鑑無法顯示，" +
+            "可點選全螢幕開啟圖鑑。";
+
+    }
+
+    reload.onclick = load;
+
+    load();
+
+});
+
+</script>
+
+</body>
+
+</html>

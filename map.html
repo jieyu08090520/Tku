@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>淡江大學｜校園生態探索地圖</title>
+
+<link rel="stylesheet" href="css/style.css">
+
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script defer
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js">
+</script>
+
+<script defer src="js/config.js"></script>
+<script defer src="js/map.js"></script>
+
+<style>
+
+#campusMap {
+    width: 100%;
+    height: 540px;
+    border-radius: 16px;
+    background: #e5ebdf;
+    z-index: 1;
+}
+
+.map-toolbar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 15px 0;
+}
+
+.map-toolbar button {
+    min-height: 48px;
+}
+
+.station-grid {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 16px;
+}
+
+.station-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid #cad9c5;
+    background: #f5f8f2;
+    border-radius: 14px;
+}
+
+.station-card .btn {
+    text-align: center;
+}
+
+.station-card button {
+    width: 100%;
+    margin-top: auto;
+}
+
+.station-place {
+    font-size: 14px;
+    color: #54715b;
+}
+
+.station-coordinate {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.station-marker {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 3px solid white;
+    color: white;
+    display: grid;
+    place-items: center;
+    font-weight: bold;
+    box-shadow: 0 2px 8px #0004;
+}
+
+#mapStatus {
+    background: #edf3e8;
+    padding: 12px;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+@media(max-width:768px) {
+
+    #campusMap {
+        height: 55vh;
+        min-height: 300px;
+    }
+
+    .station-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .map-toolbar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    button,select,textarea {
+        font-size: 16px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<a class="brand" href="index.html">
+淡江校園生態 <small>｜生態智慧探索</small>
+</a>
+
+<nav>
+    <a href="index.html">首頁</a>
+    <a href="map.html" aria-current="page">
+        探索地圖
+    </a>
+    <a href="plants.html">植物圖鑑</a>
+    <a href="learning.html">學習任務</a>
+    <a href="dashboard.html">成效分析</a>
+</nav>
+
+</header>
+
+<main>
+
+<section class="hero">
+
+    <span class="eyebrow">
+        TAMKANG UNIVERSITY
+    </span>
+
+    <h1>全校園生態探索地圖</h1>
+
+    <p>
+        透過六個生態觀察站，
+        探索淡江大學不同的自然與人工環境。
+    </p>
+
+</section>
+
+<section class="panel">
+
+    <h2>淡江大學淡水校園</h2>
+
+    <div class="map-toolbar">
+
+        <button id="locateMe">
+            📍 取得目前位置
+        </button>
+
+        <button id="backCampus" class="secondary">
+            🏫 返回校園
+        </button>
+
+        <button id="showStations" class="secondary">
+            🌿 顯示所有觀察站
+        </button>
+
+        <button id="stopLocate" class="secondary">
+            停止定位
+        </button>
+
+    </div>
+
+    <div id="campusMap"></div>
+
+    <p id="mapStatus" role="status">
+        請選擇觀察站或開啟 GPS 定位。
+    </p>
+
+    <p class="note">
+        藍色圓點為目前位置。
+        未經場勘確認的觀察站不會顯示虛構座標。
+    </p>
+
+    <a href="https://english.tku.edu.tw/CampusMap.asp"
+       target="_blank"
+       rel="noopener noreferrer">
+        查看官方校園地圖
+    </a>
+
+</section>
+
+<section class="panel">
+
+    <h2>六個校園生態觀察站</h2>
+
+    <div id="stationCards"
+         class="station-grid">
+    </div>
+
+</section>
+
+<section class="panel">
+
+    <details>
+
+        <summary>場勘與觀察站座標設定</summary>
+
+        <p>
+            到達實際觀察地點後，
+            可使用 GPS 或手動選點設定位置。
+        </p>
+
+        <label>
+            選擇觀察站
+            <select id="surveyStation"></select>
+        </label>
+
+        <div class="map-toolbar">
+
+            <button id="saveStation">
+                儲存目前 GPS
+            </button>
+
+            <button id="pickStation">
+                手動指定地圖位置
+            </button>
+
+            <button id="exportStations">
+                產生座標程式碼
+            </button>
+
+            <button id="resetStations"
+                    class="secondary">
+                清除本機設定
+            </button>
+
+        </div>
+
+        <textarea id="stationExport"
+                  readonly
+                  hidden>
+        </textarea>
+
+        <p class="note">
+            場勘座標先儲存在目前瀏覽器，
+            需更新正式程式碼後才會同步給所有學生。
+        </p>
+
+    </details>
+
+</section>
+
+</main>
+
+<footer>
+淡江大學校園生態智慧探索平台 V2.2
+</footer>
+
+</body>
+</html>

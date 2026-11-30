@@ -1,0 +1,758 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>淡江校園生態｜生態智慧探索平台</title>
+
+<meta name="description"
+      content="探索淡江大學校園六個生態觀察站，透過GPS定位、照片紀錄、植物圖鑑及數位學習任務，認識校園生態。">
+
+<link rel="stylesheet" href="css/style.css">
+
+<style>
+
+.station-grid {
+
+    display: grid;
+    grid-template-columns:
+        repeat(3, minmax(0, 1fr));
+    gap: 16px;
+
+}
+
+.station-card {
+
+    display: flex;
+    flex-direction: column;
+    background: #f4f7f0;
+    border: 1px solid #cadac4;
+    border-radius: 14px;
+    padding: 20px;
+    min-width: 0;
+
+}
+
+.station-card h3 {
+
+    color: #245b40;
+    margin-top: 8px;
+
+}
+
+.station-icon {
+
+    font-size: 32px;
+
+}
+
+.station-place {
+
+    color: #647c65;
+    font-size: 14px;
+
+}
+
+.station-card .btn {
+
+    margin-top: auto;
+    text-align: center;
+
+}
+
+.feature-grid {
+
+    display: grid;
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+    gap: 16px;
+
+}
+
+.feature-card {
+
+    display: flex;
+    flex-direction: column;
+    padding: 22px;
+    background: #f5f8f2;
+    border: 1px solid #cedcc9;
+    border-radius: 14px;
+
+}
+
+.feature-card h3 {
+
+    color: #245b40;
+
+}
+
+.feature-card .btn {
+
+    margin-top: auto;
+    text-align: center;
+
+}
+
+.hero-actions {
+
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+
+}
+
+.hero-button {
+
+    display: inline-block;
+    background: #ffffff;
+    color: #245b40;
+    padding: 14px 24px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: bold;
+
+}
+
+.hero-button:hover {
+
+    background: #e4efe0;
+
+}
+
+.hero-button-outline {
+
+    display: inline-block;
+    background: transparent;
+    color: #ffffff;
+    border: 1px solid #ffffff;
+    padding: 14px 24px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: bold;
+
+}
+
+.hero-button-outline:hover {
+
+    background: rgba(255,255,255,.15);
+
+}
+
+.learning-flow {
+
+    display: grid;
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+    gap: 14px;
+
+}
+
+.flow-card {
+
+    padding: 18px;
+    background: #f4f7f0;
+    border: 1px solid #cedcc9;
+    border-radius: 12px;
+
+}
+
+.flow-number {
+
+    color: #347858;
+    font-size: 28px;
+    font-weight: bold;
+
+}
+
+.flow-card h3 {
+
+    color: #245b40;
+
+}
+
+@media(max-width:768px) {
+
+    .station-grid,
+    .feature-grid,
+    .learning-flow {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 12px;
+
+    }
+
+    .station-card,
+    .feature-card,
+    .flow-card {
+
+        padding: 15px;
+
+    }
+
+    .hero-actions {
+
+        flex-direction: column;
+
+    }
+
+    .hero-button,
+    .hero-button-outline {
+
+        text-align: center;
+
+    }
+
+}
+
+@media(max-width:480px) {
+
+    .station-grid,
+    .feature-grid,
+    .learning-flow {
+
+        grid-template-columns: 1fr;
+
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- 網站導覽列 -->
+
+<header>
+
+    <a class="brand" href="index.html">
+
+        淡江校園生態
+
+        <small>｜生態智慧探索</small>
+
+    </a>
+
+    <nav>
+
+        <a href="index.html"
+           aria-current="page">
+
+            首頁
+
+        </a>
+
+        <a href="map.html">探索地圖</a>
+
+        <a href="plants.html">植物圖鑑</a>
+
+        <a href="learning.html">學習任務</a>
+
+        <a href="dashboard.html">成效分析</a>
+
+    </nav>
+
+</header>
+
+<main>
+
+<!-- 首頁主視覺 -->
+
+<section class="hero">
+
+    <span class="eyebrow">
+
+        淡江大學 · 校園環境教育
+
+    </span>
+
+    <h1>
+
+        探索淡江，發現校園生態
+
+    </h1>
+
+    <p>
+
+        觀察自然、記錄生態、探索校園。
+        從六個生態觀察站出發，
+        發現淡江校園的生物多樣性，
+        打造屬於我們的校園生態圖鑑。
+
+    </p>
+
+    <div class="hero-actions">
+
+        <a class="hero-button"
+           href="map.html">
+
+            📍 開始校園探索
+
+        </a>
+
+        <a class="hero-button-outline"
+           href="plants.html">
+
+            🌿 查看生態圖鑑
+
+        </a>
+
+    </div>
+
+</section>
+
+<!-- 六個校園生態觀察站 -->
+
+<section class="panel">
+
+    <h2>六個校園生態觀察站</h2>
+
+    <p>
+
+        從草地、樹蔭、水域到人工環境，
+        探索淡江大學不同區域的生態特色。
+
+    </p>
+
+    <div class="station-grid">
+
+        <!-- 第一站 -->
+
+        <article class="station-card">
+
+            <span class="station-icon">🌱</span>
+
+            <h3>01｜草地觀察站</h3>
+
+            <p class="station-place">
+                📍 牧羊草坪
+            </p>
+
+            <p>
+
+                觀察草地植物、昆蟲活動
+                及環境溫度。
+
+            </p>
+
+            <a class="btn"
+               href="learning.html?station=grass#observe">
+
+                開始觀察
+
+            </a>
+
+        </article>
+
+        <!-- 第二站 -->
+
+        <article class="station-card">
+
+            <span class="station-icon">🌳</span>
+
+            <h3>02｜樹蔭觀察站</h3>
+
+            <p class="station-place">
+                📍 福園
+            </p>
+
+            <p>
+
+                觀察樹木、遮蔭程度、
+                微棲地與環境溫度。
+
+            </p>
+
+            <a class="btn"
+               href="learning.html?station=shade#observe">
+
+                開始觀察
+
+            </a>
+
+        </article>
+
+        <!-- 第三站 -->
+
+        <article class="station-card">
+
+            <span class="station-icon">🧱</span>
+
+            <h3>03｜鋪面觀察站</h3>
+
+            <p class="station-place">
+                📍 宮燈大道
+            </p>
+
+            <p>
+
+                觀察人工鋪面、
+                日照情形及環境溫度。
+
+            </p>
+
+            <a class="btn"
+               href="learning.html?station=pavement#observe">
+
+                開始觀察
+
+            </a>
+
+        </article>
+
+        <!-- 第四站 -->
+
+        <article class="station-card">
+
+            <span class="station-icon">💧</span>
+
+            <h3>04｜水域觀察站</h3>
+
+            <p class="station-place">
+                📍 水舞廣場
+            </p>
+
+            <p>
+
+                觀察水域環境、
+                周圍植物及生物活動。
+
+            </p>
+
+            <a class="btn"
+               href="learning.html?station=water#observe">
+
+                開始觀察
+
+            </a>
+
+        </article>
+
+        <!-- 第五站 -->
+
+        <article class="station-card">
+
+            <span class="station-icon">🌸</span>
+
+            <h3>05｜花卉觀察站</h3>
+
+            <p class="station-place">
+                📍 覺軒花園
+            </p>
+
+            <p>
+
+                觀察花卉外觀、
+                植物特徵及授粉昆蟲。
+
+            </p>
+
+            <a class="btn"
+               href="learning.html?station=flower#observe">
+
+                開始觀察
+
+            </a>
+
+        </article>
+
+        <!-- 第六站 -->
+
+        <article class="station-card">
+
+            <span class="station-icon">⛰️</span>
+
+            <h3>06｜坡地觀察站</h3>
+
+            <p class="station-place">
+                📍 克難坡
+            </p>
+
+            <p>
+
+                觀察坡地地形、土壤、
+                排水及植物生長環境。
+
+            </p>
+
+            <a class="btn"
+               href="learning.html?station=slope#observe">
+
+                開始觀察
+
+            </a>
+
+        </article>
+
+    </div>
+
+</section>
+
+<!-- 平台核心功能 -->
+
+<section class="panel">
+
+    <h2>智慧生態探索功能</h2>
+
+    <div class="feature-grid">
+
+        <article class="feature-card">
+
+            <span class="station-icon">🗺️</span>
+
+            <h3>校園探索地圖</h3>
+
+            <p>
+
+                透過互動地圖及GPS定位，
+                查看六個生態觀察站的位置，
+                探索淡江大學校園。
+
+            </p>
+
+            <a class="btn" href="map.html">
+
+                開啟探索地圖
+
+            </a>
+
+        </article>
+
+        <article class="feature-card">
+
+            <span class="station-icon">🌿</span>
+
+            <h3>校園生態圖鑑</h3>
+
+            <p>
+
+                查看使用者共同建立的生態紀錄，
+                包含照片、植物名稱、GPS位置、
+                觀察站、溫度及觀察內容。
+
+            </p>
+
+            <a class="btn" href="plants.html">
+
+                查看生態圖鑑
+
+            </a>
+
+        </article>
+
+        <article class="feature-card">
+
+            <span class="station-icon">📚</span>
+
+            <h3>數位學習任務</h3>
+
+            <p>
+
+                透過生態知識前測、實地觀察、
+                生態知識後測及學習回饋，
+                建立完整的校園探索學習歷程。
+
+            </p>
+
+            <a class="btn" href="learning.html">
+
+                開始學習任務
+
+            </a>
+
+        </article>
+
+        <article class="feature-card">
+
+            <span class="station-icon">📊</span>
+
+            <h3>學習成效分析</h3>
+
+            <p>
+
+                查看雲端統計資料，
+                包含前後測成績、觀察紀錄數量、
+                環境溫度及學習回饋結果。
+
+            </p>
+
+            <a class="btn" href="dashboard.html">
+
+                查看成效分析
+
+            </a>
+
+        </article>
+
+    </div>
+
+</section>
+
+<!-- 學習流程 -->
+
+<section class="panel">
+
+    <h2>校園生態學習流程</h2>
+
+    <p>
+
+        結合數位科技與實地探索，
+        完成四個階段的生態學習任務。
+
+    </p>
+
+    <div class="learning-flow">
+
+        <article class="flow-card">
+
+            <span class="flow-number">01</span>
+
+            <h3>生態知識前測</h3>
+
+            <p>
+
+                了解自己原有的校園生態知識。
+
+            </p>
+
+        </article>
+
+        <article class="flow-card">
+
+            <span class="flow-number">02</span>
+
+            <h3>校園實地探索</h3>
+
+            <p>
+
+                使用GPS定位、拍照及環境觀察，
+                建立生態紀錄。
+
+            </p>
+
+        </article>
+
+        <article class="flow-card">
+
+            <span class="flow-number">03</span>
+
+            <h3>生態知識後測</h3>
+
+            <p>
+
+                檢視完成探索任務後的學習成果。
+
+            </p>
+
+        </article>
+
+        <article class="flow-card">
+
+            <span class="flow-number">04</span>
+
+            <h3>學習回饋問卷</h3>
+
+            <p>
+
+                分享學習體驗與平台改善建議。
+
+            </p>
+
+        </article>
+
+    </div>
+
+</section>
+
+<!-- 專案介紹 -->
+
+<section class="panel">
+
+    <h2>關於本平台</h2>
+
+    <p>
+
+        淡江大學校園生態智慧探索平台，
+        是一套結合校園環境教育、數位互動教材、
+        GPS地理定位、雲端資料庫及學習成效分析
+        的教育科技專案。
+
+    </p>
+
+    <p>
+
+        本平台以整個淡江大學淡水校園為探索範圍，
+        透過六個不同類型的生態觀察站，
+        引導使用者進行自主探索、環境觀察
+        及生態資料蒐集。
+
+    </p>
+
+    <p>
+
+        使用者可以利用手機或電腦完成觀察任務，
+        將實地拍攝的照片、地理位置、環境溫度
+        及觀察內容儲存至雲端，
+        共同建立校園生態圖鑑。
+
+    </p>
+
+    <p>
+
+        透過前後測與學習回饋問卷，
+        進一步了解數位互動教材的學習成效，
+        提升使用者對校園環境及生物多樣性的認識。
+
+    </p>
+
+</section>
+
+<!-- 生態觀察注意事項 -->
+
+<section class="panel">
+
+    <h2>友善生態探索守則</h2>
+
+    <ul>
+
+        <li>不任意採摘植物或破壞自然環境。</li>
+
+        <li>不捕捉、傷害或干擾野生生物。</li>
+
+        <li>注意校園交通、坡地及水域安全。</li>
+
+        <li>如實記錄觀察結果，不提供虛構資料。</li>
+
+        <li>拍攝照片時避免包含他人的個人資料。</li>
+
+        <li>珍惜雲端儲存空間，避免重複上傳。</li>
+
+    </ul>
+
+</section>
+
+</main>
+
+<footer>
+
+    淡江大學校園生態智慧探索平台 V2.2
+
+    <br>
+
+    校園環境教育與數位互動教材專案
+
+</footer>
+
+</body>
+
+</html>

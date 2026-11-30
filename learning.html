@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>學習任務｜淡江校園生態</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script defer src="js/config.js"></script>
+    <script defer src="js/script.js"></script>
+    <script defer src="js/gps.js"></script>
+    <script defer src="js/photo.js"></script>
+    <script defer src="js/station.js"></script>
+    <script defer src="js/cloud-config.js"></script>
+    <script defer src="js/cloud.js"></script>
+
+
+
+    <style>
+        .photo-box {
+            padding: 20px;
+            margin: 15px 0;
+            border: 2px dashed #abc4ae;
+            border-radius: 14px;
+            background: #f5f8f2;
+        }
+
+        .photo-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .photo-actions button {
+            flex: 1;
+            min-height: 48px;
+        }
+
+        .photo-preview {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+        }
+
+        .photo-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px;
+            background: #e8eee4;
+        }
+
+        .photo-item img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .photo-remove {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            border: 0;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            cursor: pointer;
+        }
+
+        #photoStatus {
+            font-size: 14px;
+            color: #42624b;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 600px) {
+            .photo-actions {
+                flex-direction: column;
+            }
+
+            .photo-box {
+                padding: 14px;
+            }
+
+            .photo-item img {
+                height: 140px;
+            }
+
+            input, textarea, select, button {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <a class="brand" href="index.html">
+        淡江校園生態
+        <small>｜生態智慧探索</small>
+    </a>
+
+    <nav>
+        <a href="index.html">首頁</a>
+        <a href="map.html">探索地圖</a>
+        <a href="plants.html">植物圖鑑</a>
+        <a href="learning.html"
+           aria-current="page">學習任務</a>
+        <a href="dashboard.html">成效分析</a>
+    </nav>
+</header>
+
+<main>
+
+    <section class="hero">
+        <span class="eyebrow">
+            淡江大學 · 校園環境教育
+        </span>
+
+        <h1>學習任務</h1>
+
+        <p>請依序完成四項生態探索任務。</p>
+    </section>
+
+    <section class="panel">
+        <h2>正式學習入口</h2>
+
+        <div id="tasks" class="grid two"></div>
+
+        <p class="note">
+            前測、後測與回饋使用 Google 表單；實地觀察直接提交雲端圖鑑。
+        </p>
+    </section>
+
+    <section class="panel" id="observe">
+
+        <h2>GPS 生態觀察紀錄</h2>
+
+        <p>
+            記錄觀察地點、環境溫度及生態照片。
+        </p>
+
+        <form id="obsForm">
+            <article>
+                <h3>匿名參與代碼使用說明</h3>
+                <p>請使用課程分配的同一組匿名代碼完成前測、六站觀察、後測與回饋問卷，以利配對學習成果。請勿使用真實姓名或學號，也不要使用他人的代碼。</p>
+            </article>
+
+            <label>
+                匿名參與代碼
+                <input name="code"
+                       required maxlength="40"
+                       autocomplete="off"
+                       placeholder="例如 A001">
+            </label>
+
+            <label>
+                觀察站
+                <select name="station" required>
+                    <option>草地</option>
+                    <option>樹蔭</option>
+                    <option>鋪面</option>
+                    <option>水域</option>
+                    <option>花卉</option>
+                    <option>坡地</option>
+                </select>
+            </label>
+
+            <label>
+                觀察類型
+                <select name="type">
+                    <option>植物</option>
+                    <option>昆蟲</option>
+                    <option>微棲地</option>
+                    <option>其他</option>
+                </select>
+            </label>
+
+            <div class="gpsbox">
+
+                <h3>GPS 地理位置</h3>
+
+                <p class="note">
+                    請允許瀏覽器取得目前位置。
+                    請勿記錄私人住所位置。
+                </p>
+
+                <button type="button" id="locate">
+                    取得目前 GPS 位置
+                </button>
+
+                <button type="button"
+                        id="clearGps"
+                        class="secondary">
+                    清除位置
+                </button>
+
+                <p id="gpsStatus" role="status">
+                    尚未定位
+                </p>
+
+                <dl class="gpsdata">
+                    <dt>緯度</dt>
+                    <dd id="lat">—</dd>
+
+                    <dt>經度</dt>
+                    <dd id="lng">—</dd>
+
+                    <dt>定位精度</dt>
+                    <dd id="accuracy">—</dd>
+
+                    <dt>定位時間</dt>
+                    <dd id="gpsTime">—</dd>
+                </dl>
+
+                <a id="gpsMap"
+                   hidden
+                   target="_blank"
+                   rel="noopener">
+                    在 Google Maps 查看位置
+                </a>
+
+            </div>
+
+            <label>
+                溫度（°C，選填）
+                <input name="temp"
+                       type="number"
+                       step="0.1" min="-10" max="60"
+                       placeholder="輸入實際測量溫度">
+            </label>
+
+            <label>
+                觀察內容
+                <textarea name="note"
+                          required maxlength="2000"
+                          placeholder="記錄植物、昆蟲或環境特徵"></textarea>
+            </label>
+
+            <!-- 新增照片選取功能 -->
+
+            <div class="photo-box">
+
+                <h3>生態觀察照片（選填）</h3>
+
+                <p>
+                    使用手機拍照或從相簿選取，
+                    最多可選擇三張照片。
+                </p>
+
+                <input type="file"
+                       id="albumInput"
+                       accept="image/*"
+                       multiple
+                       hidden>
+
+                <input type="file"
+                       id="cameraInput"
+                       accept="image/*"
+                       capture="environment"
+                       hidden>
+
+                <div class="photo-actions">
+
+                    <button type="button"
+                            id="cameraButton">
+                        📷 開啟相機拍照
+                    </button>
+
+                    <button type="button"
+                            id="albumButton"
+                            class="secondary">
+                        🖼️ 從相簿選取
+                    </button>
+
+                </div>
+
+                <div id="photoPreview"
+                     class="photo-preview">
+                </div>
+
+                <p id="photoStatus" role="status">
+                    尚未選擇照片（0 / 3）
+                </p>
+
+                <p class="note">
+                    照片將在正式提交時上傳雲端，請勿拍攝個人資料。
+                </p>
+
+            </div>
+
+            <button type="button" id="formalObs" class="btn" disabled>
+                正在載入雲端功能…
+            </button>
+            <p id="formalStatus" role="status"></p>
+        </form>
+
+    </section>
+
+    <section class="panel" id="practice">
+
+        <h2>生態知識練習（非正式前後測）</h2>
+
+        <form id="quiz"></form>
+
+        <p id="quizResult" role="status"></p>
+
+    </section>
+
+</main>
+
+<footer>
+    淡江大學校園生態智慧探索平台 V2.2
+    <br>
+    淡江大學校園環境教育專案
+</footer>
+
+</body>
+</html>
