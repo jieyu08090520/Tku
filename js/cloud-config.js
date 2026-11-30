@@ -1,4 +1,4 @@
 
 
 window.ECO_CLOUD_URL =
-    "https://script.google.com/macros/s/AKfycbzFaY5bJBVrDCS_DoNNnHRQ88TY7KwcRYayLPEsOmrd6JJ8M1rNqTJj8QGp4auxuFIY/exec";
+    "https://script.google.com/macros/s/AKfycbz3IAPyoD0RN2H3FXO_jac3VUEpDF-pPFwjyvFq5y-J5sa3GxZEvPN6M0L3CuzcQ5BL/exec";

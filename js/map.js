@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
 
     const $ = id => document.getElementById(id);
@@ -502,6 +501,136 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("resize", () => {
         map.invalidateSize();
     });
+
+
+    // 雲端圖鑑圖層：與六個觀察站、GPS 圖層分開管理
+    const recordLayer = L.layerGroup().addTo(map);
+    const recordStatus = $("recordStatus");
+    let records = [];
+    let requestId = 0;
+    let callbackId = 0;
+
+    function cloudRead(page, params = {}) {
+        return new Promise((resolve, reject) => {
+            let url;
+            try {
+                url = new URL(window.ECO_CLOUD_URL);
+                if (url.protocol !== "https:" || url.hostname !== "script.google.com" || !url.pathname.endsWith("/exec")) throw new Error();
+            } catch (_) { reject(new Error("請確認 cloud-config.js 的部署網址。")); return; }
+            const callback = "ecoMapCb_" + Date.now() + "_" + (++callbackId) + "_" + Math.random().toString(36).slice(2);
+            const script = document.createElement("script");
+            url.searchParams.set("page", page);
+            url.searchParams.set("callback", callback);
+            Object.entries(params).forEach(([k,v]) => url.searchParams.set(k,v));
+            let timer;
+            const cleanup = () => { clearTimeout(timer); script.remove(); delete window[callback]; };
+            window[callback] = result => {
+                cleanup();
+                if (result && result.ok) resolve(result);
+                else reject(new Error(result?.message || "雲端資料讀取失敗。"));
+            };
+            script.onerror = () => { cleanup(); reject(new Error("雲端連線失敗，請確認 Apps Script 已部署新版本。")); };
+            timer = setTimeout(() => { cleanup(); reject(new Error("雲端讀取逾時，請重新整理。")); }, 30000);
+            script.src = url.href;
+            document.head.append(script);
+        });
+    }
+
+    stations.forEach(s => $("recordStation").add(new Option(s.value + "｜" + s.place, s.value)));
+    function addText(parent, tag, value) {
+        const node = document.createElement(tag);
+        node.textContent = value;
+        node.style.overflowWrap = "anywhere";
+        parent.append(node);
+        return node;
+    }
+    function popupFor(group) {
+        const root = document.createElement("div");
+        root.style.cssText = "width:240px;max-width:100%;max-height:300px;overflow:auto";
+        addText(root,"strong", "生態觀察紀錄（" + group.length + " 筆）");
+        group.forEach(r => {
+            const box = document.createElement("section");
+            box.style.cssText = "padding:10px 0;border-bottom:1px solid #d1dfcf";
+            root.append(box);
+            addText(box,"h3",r.name || "尚未辨識");
+            addText(box,"p",r.station + "｜" + r.place + "｜" + r.type);
+            addText(box,"p","溫度：" + (r.temp == null ? "未測量" : r.temp + " °C"));
+            addText(box,"p","GPS：" + r.lat.toFixed(6) + ", " + r.lng.toFixed(6));
+            addText(box,"p","定位精度：" + (r.accuracy == null ? "未知" : r.accuracy + " 公尺"));
+            addText(box,"p",r.date);
+            addText(box,"p",r.note);
+            const photoButton = addText(box,"button","查看觀察照片");
+            photoButton.type = "button";
+            photoButton.onclick = async () => {
+                photoButton.disabled = true;
+                photoButton.textContent = "讀取中…";
+                try {
+                    const result = await cloudRead("mapPhoto", {id:r.id});
+                    const images = Array.isArray(result.images) ? result.images : [];
+                    if (!images.length) { photoButton.textContent = "此紀錄沒有可顯示的照片"; return; }
+                    images.forEach(src => {
+                        if (typeof src !== "string" || !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src)) return;
+                        const img = document.createElement("img");
+                        img.src = src; img.alt = "生態觀察照片";
+                        img.style.cssText = "width:100%;height:auto;border-radius:8px;margin-top:8px";
+                        box.append(img);
+                    });
+                    photoButton.remove();
+                } catch (error) { photoButton.disabled = false; photoButton.textContent = "重試讀取照片"; addText(box,"p",error.message); }
+            };
+        });
+        const link = addText(root,"a","前往完整生態圖鑑");
+        link.href = "plants.html";
+        return root;
+    }
+    function filteredRecords() {
+        const selected = $("recordStation").value;
+        return records.filter(r => !selected || r.station === selected);
+    }
+    function renderRecords() {
+        recordLayer.clearLayers();
+        const groups = new Map();
+        filteredRecords().forEach(r => {
+            const key = r.lat.toFixed(6) + "," + r.lng.toFixed(6);
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(r);
+        });
+        groups.forEach(group => {
+            const r = group[0];
+            L.circleMarker([r.lat,r.lng], {radius:group.length > 1 ? 11 : 8, color:"#fff", weight:2, fillColor:"#d97706", fillOpacity:1})
+                .bindTooltip(group.length + " 筆生態紀錄")
+                .bindPopup(() => popupFor(group), {maxWidth:280})
+                .addTo(recordLayer);
+        });
+        recordStatus.textContent = "目前顯示 " + filteredRecords().length + " 筆公開生態紀錄（共 " + records.length + " 筆）。";
+    }
+    async function loadRecords() {
+        const current = ++requestId;
+        $("refreshRecords").disabled = true;
+        recordStatus.textContent = "正在讀取雲端圖鑑…";
+        try {
+            const result = await cloudRead("mapRecords");
+            if (current !== requestId) return;
+            records = (Array.isArray(result.records) ? result.records : []).filter(r => Number.isFinite(r.lat) && Number.isFinite(r.lng));
+            renderRecords();
+        } catch (error) {
+            if (current === requestId) recordStatus.textContent = error.message + "（原有標記未更新）";
+        } finally { if (current === requestId) $("refreshRecords").disabled = false; }
+    }
+    $("refreshRecords").onclick = loadRecords;
+    $("recordStation").onchange = renderRecords;
+    $("showRecords").onchange = () => {
+        if ($("showRecords").checked) recordLayer.addTo(map);
+        else map.removeLayer(recordLayer);
+    };
+    $("fitRecords").onclick = () => {
+        const points = filteredRecords().map(r => [r.lat,r.lng]);
+        if (!points.length) { recordStatus.textContent = "目前沒有符合條件的生態紀錄。"; return; }
+        $("showRecords").checked = true;
+        recordLayer.addTo(map);
+        map.fitBounds(points, {padding:[40,40],maxZoom:19});
+    };
+    loadRecords();
 
     render();
 

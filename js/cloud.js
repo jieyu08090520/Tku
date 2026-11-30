@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
 
     const $ = id => document.getElementById(id);
@@ -180,15 +179,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
             </h3>
 
-            <div style="
+            <div id="quotaNumber" style="
                 color:#245b40;
                 font-size:30px;
                 font-weight:bold;
                 margin:12px 0;
             ">
 
-                20 張
+                — / 20 張
 
+            </div>
+
+            <div style="height:12px;background:#dce7d7;border-radius:8px;overflow:hidden;margin:12px 0;">
+                <div id="quotaBar" style="height:100%;width:0;background:#347858;"></div>
             </div>
 
             <p style="font-size:14px;">
@@ -340,6 +343,60 @@ document.addEventListener("DOMContentLoaded", () => {
 
     originalButton.replaceWith(button);
 
+    button.disabled = false;
+
+    // 所有提交與查詢均留在本頁。
+    const queryButton = $("checkPhotoQuota");
+    const toast = document.createElement("div");
+    toast.setAttribute("role", "status");
+    toast.hidden = true;
+    toast.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:9999;max-width:min(420px,calc(100vw - 32px));background:white;border:1px solid #a9c3a6;border-radius:12px;padding:16px;box-shadow:0 4px 22px #0002;white-space:pre-wrap;";
+    document.body.append(toast);
+    let toastTimer;
+
+    function notify(message, success) {
+        status.textContent = message;
+        toast.textContent = (success ? "✓ " : "⚠ ") + message;
+        toast.style.color = success ? "#245b40" : "#8a4320";
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 8000);
+    }
+
+    function showQuota(quota) {
+        if (!quota) return;
+        $("quotaNumber").textContent = `${quota.used} / ${quota.limit} 張`;
+        $("quotaBar").style.width = Math.max(0, Math.min(100, quota.percentage)) + "%";
+        $("photoQuotaStatus").textContent = quota.remaining === 0
+            ? "已達照片上限，仍可提交純文字紀錄。"
+            : `剩餘可上傳 ${quota.remaining} 張照片。`;
+    }
+
+    function clearQuota() {
+        $("quotaNumber").textContent = "— / 20 張";
+        $("quotaBar").style.width = "0%";
+        $("photoQuotaStatus").textContent = "請重新查詢照片額度。";
+    }
+
+    form.querySelector('[name="code"]').addEventListener("input", clearQuota);
+    $("cloudUploadCode").addEventListener("input", clearQuota);
+
+    let lockedFields = [];
+    function lockFields() {
+        uploading = true;
+        lockedFields = Array.from(form.querySelectorAll("input, select, textarea, button"))
+            .map(el => [el, el.disabled]);
+        lockedFields.forEach(([el]) => { el.disabled = true; });
+    }
+
+    function unlockFields() {
+        lockedFields.forEach(([el, disabled]) => { el.disabled = disabled; });
+        lockedFields = [];
+        uploading = false;
+        button.disabled = false;
+        button.textContent = "☁️ 送出紀錄並新增至圖鑑";
+    }
+
     // ==============================
     // 檢查 Apps Script 雲端網址
     // ==============================
@@ -376,43 +433,70 @@ document.addEventListener("DOMContentLoaded", () => {
     // 傳送資料至 Apps Script
     // ==============================
 
-    function submitCloud(
-        payload,
-        target = "_self"
-    ) {
+    function submitCloud(payload) {
 
-        const cloudForm =
-            document.createElement("form");
+        return new Promise((resolve, reject) => {
 
-        cloudForm.method = "POST";
+            const token = generateId();
+            const origin = location.origin;
+            if (!/^https:\/\//.test(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+                reject(new Error("請使用 Live Server 的 localhost 或 127.0.0.1 網址，或 GitHub Pages HTTPS 網址。"));
+                return;
+            }
 
-        cloudForm.action = getEndpoint();
+            const url = new URL(getEndpoint());
+            url.searchParams.set("page", "cloudBridge");
+            url.searchParams.set("origin", origin);
+            url.searchParams.set("token", token);
 
-        cloudForm.target = target;
+            const frame = document.createElement("iframe");
+            frame.title = "雲端資料傳輸 V2.6";
+            frame.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0";
+            frame.setAttribute("aria-hidden", "true");
 
-        cloudForm.hidden = true;
+            let timer;
+            let peer = null;
+            let peerOrigin = "";
+            function cleanup() {
+                clearTimeout(timer);
+                window.removeEventListener("message", receive);
+                frame.remove();
+            }
+            function abort(message) {
+                cleanup();
+                reject(new Error(message));
+            }
+            function receive(event) {
+                let host;
+                try {
+                    const u = new URL(event.origin);
+                    if (u.protocol !== "https:") return;
+                    host = u.hostname;
+                } catch (_) { return; }
+                if (!(host === "script.google.com" || host === "script.googleusercontent.com" || host.endsWith(".googleusercontent.com"))) return;
+                const data = event.data;
+                if (!data || data.channel !== "eco-cloud-v26" || data.token !== token) return;
+                if (data.kind === "ready" && !peer && event.source) {
+                    peer = event.source;
+                    peerOrigin = event.origin;
+                    clearTimeout(timer);
+                    timer = setTimeout(() => abort("雲端已接收請求，但未回傳確認。若是上傳，請先查看圖鑑再重試。"), payload.action === "quota" ? 25000 : 90000);
+                    try {
+                        peer.postMessage({channel:"eco-cloud-v26", token, kind:"request", payload}, peerOrigin);
+                    } catch (error) { abort(error.message); }
+                } else if (data.kind === "result" && (!peer || (event.source === peer && event.origin === peerOrigin))) {
+                    if (!data.result || typeof data.result.ok !== "boolean") return;
+                    cleanup();
+                    resolve(data.result);
+                }
+            }
+            window.addEventListener("message", receive);
+            timer = setTimeout(() => abort("無法連線至新版雲端程式。請確認 /exec?page=cloudVersion 顯示 ECO CLOUD V2.6 OK，並允許 Google iframe 或第三方 Cookie。"), 15000);
+            frame.onerror = () => abort("雲端連線失敗，請確認部署網址與網路。");
+            frame.src = url.href;
+            document.body.append(frame);
 
-        const input =
-            document.createElement("input");
-
-        input.type = "hidden";
-
-        input.name = "payload";
-
-        input.value =
-            JSON.stringify(payload);
-
-        cloudForm.append(input);
-
-        document.body.append(cloudForm);
-
-        cloudForm.submit();
-
-        setTimeout(() => {
-
-            cloudForm.remove();
-
-        }, 1000);
+        });
 
     }
 
@@ -445,74 +529,47 @@ document.addEventListener("DOMContentLoaded", () => {
     // 查詢個人照片額度
     // ==============================
 
-    $("checkPhotoQuota")
+    queryButton.addEventListener("click", async () => {
 
-        .addEventListener("click", () => {
+        if (uploading) return;
+        const code = getCode();
+        const uploadCode = $("cloudUploadCode").value.trim();
+        const quotaStatus = $("photoQuotaStatus");
 
-            const quotaStatus =
-                $("photoQuotaStatus");
+        if (!validCode(code)) {
+            quotaStatus.textContent = "請先輸入有效的匿名參與代碼，例如 A001。";
+            return;
+        }
+        if (!uploadCode) {
+            quotaStatus.textContent = "請先輸入課程上傳驗證碼。";
+            $("cloudUploadCode").focus();
+            return;
+        }
+        if ($("albumButton")?.disabled || $("cameraButton")?.disabled || $("locate")?.disabled) {
+            quotaStatus.textContent = "請等照片或定位處理完成再查詢。";
+            return;
+        }
 
-            const code = getCode();
+        try {
+            lockFields();
+            quotaStatus.textContent = "正在查詢雲端照片額度…";
+            const result = await submitCloud({
+                action: "quota",
+                code: code,
+                uploadCode: uploadCode
+            });
+            if (!result.ok) throw new Error(result.message);
+            showQuota(result.quota);
+            notify("照片額度查詢成功。", true);
+        } catch (error) {
+            clearQuota();
+            quotaStatus.textContent = error.message;
+            notify(error.message, false);
+        } finally {
+            unlockFields();
+        }
 
-            const uploadCode =
-                $("cloudUploadCode").value.trim();
-
-            if (!validCode(code)) {
-
-                quotaStatus.textContent =
-
-                    "請先輸入有效的匿名參與代碼，" +
-                    "例如 A001。";
-
-                return;
-
-            }
-
-            if (!uploadCode) {
-
-                quotaStatus.textContent =
-                    "請先輸入課程上傳驗證碼。";
-
-                $("cloudUploadCode").focus();
-
-                return;
-
-            }
-
-            try {
-
-                // 使用新分頁查詢，
-                // 不會清除原本已填寫的觀察紀錄
-
-                submitCloud({
-
-                    action: "quota",
-
-                    code: code,
-
-                    uploadCode: uploadCode
-
-                }, "_blank");
-
-                quotaStatus.textContent =
-
-                    "請在新分頁查看目前照片額度。" +
-
-                    "若沒有開啟新分頁，" +
-
-                    "請確認瀏覽器允許開啟新視窗。";
-
-            } catch (error) {
-
-                quotaStatus.textContent =
-
-                    "額度查詢失敗：" +
-
-                    error.message;
-
-            }
-
-        });
+    });
 
     // ==============================
     // 照片壓縮處理
@@ -840,7 +897,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             $("albumButton")?.disabled ||
 
-            $("cameraButton")?.disabled
+            $("cameraButton")?.disabled ||
+            $("locate")?.disabled
 
         ) {
 
@@ -866,7 +924,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         }
 
-        uploading = true;
+        lockFields();
 
         button.disabled = true;
 
@@ -1005,42 +1063,45 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // 後端會再次驗證20張限制
 
-            submitCloud(payload);
+            const result = await submitCloud(payload);
+
+            if (result.quota) showQuota(result.quota);
+            if (!result.ok) throw new Error(result.message);
+
+            // 後端確認成功後才重設表單，照片程式會同步清空預覽。
+            unlockFields();
+            form.reset();
+            form.querySelector('[name="code"]').value = code;
+            form.querySelector('[name="station"]').value = payload.station;
+            $("cloudUploadCode").value = uploadCode;
+            $("galleryConsent").checked = false;
+            $("clearGps")?.click();
+            lastData = "";
+            lastId = "";
+            notify(result.message + (result.quota
+                ? `\n剩餘照片額度：${result.quota.remaining} 張。`
+                : "\n請重新查詢額度。") + "\n可以繼續下一次紀錄。", true);
 
         } catch (error) {
 
-            status.textContent =
+            notify("提交失敗：" + error.message, false);
 
-                "提交失敗：" +
+        } finally {
 
-                error.message;
-
-            uploading = false;
-
-            button.disabled = false;
-
-            button.textContent =
-
-                "☁️ 送出紀錄並新增至圖鑑";
+            unlockFields();
 
         }
 
     });
 
-    // ==============================
-    // 返回網頁時恢復按鈕
-    // ==============================
+    // 防止按 Enter 時觸發瀏覽器預設表單跳轉。
+    form.addEventListener("submit", event => {
+        event.preventDefault();
+        if (!uploading) button.click();
+    });
 
     window.addEventListener("pageshow", () => {
-
-        uploading = false;
-
-        button.disabled = false;
-
-        button.textContent =
-
-            "☁️ 送出紀錄並新增至圖鑑";
-
+        if (!uploading) button.disabled = false;
     });
 
 });
