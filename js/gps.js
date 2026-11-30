@@ -1,0 +1,8 @@
+(()=>{
+ const by=id=>document.getElementById(id),form=by('obsForm'); if(!form)return;
+ let attempt=0; window.ecoGps=null;
+ const status=by('gpsStatus'),locate=by('locate');
+ function render(){const g=window.ecoGps;by('lat').textContent=g?.lat??'—';by('lng').textContent=g?.lng??'—';by('accuracy').textContent=g?`${g.accuracy} 公尺`:'—';by('gpsTime').textContent=g?new Date(g.time).toLocaleString('zh-TW'):'—';by('gpsMap').hidden=!g;if(g)by('gpsMap').href=`https://www.google.com/maps/search/?api=1&query=${g.lat},${g.lng}`;else by('gpsMap').removeAttribute('href');}
+ by('clearGps').onclick=()=>{attempt++;window.ecoGps=null;locate.disabled=false;status.textContent='已清除位置';render()};
+ locate.onclick=()=>{if(!window.isSecureContext){status.textContent='手機定位需要 HTTPS 網址；電腦可使用 localhost。請先發布網站。';return;}if(!navigator.geolocation){status.textContent='瀏覽器不支援定位';return;}const seq=++attempt;window.ecoGps=null;render();locate.disabled=true;status.textContent='正在取得位置，請允許位置權限…';navigator.geolocation.getCurrentPosition(p=>{if(seq!==attempt)return;locate.disabled=false;window.ecoGps={lat:Number(p.coords.latitude.toFixed(6)),lng:Number(p.coords.longitude.toFixed(6)),accuracy:Math.round(p.coords.accuracy),time:new Date(p.timestamp).toISOString()};render();status.textContent=p.coords.accuracy>50?'已定位，但誤差較大，建議在戶外重新定位。':'已取得目前位置。';},e=>{if(seq!==attempt)return;locate.disabled=false;status.textContent=({1:'定位權限遭拒，請在瀏覽器設定允許位置權限。',2:'無法取得位置，請確認定位服務已開啟。',3:'定位逾時，請到戶外重試。'})[e.code]||'定位失敗，請重試。';},{enableHighAccuracy:true,timeout:20000,maximumAge:0});};
+})();
