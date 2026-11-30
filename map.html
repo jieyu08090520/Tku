@@ -19,6 +19,7 @@
 </script>
 
 <script defer src="js/config.js"></script>
+<script defer src="js/cloud-config.js"></script>
 <script defer src="js/map.js"></script>
 
 <style>
@@ -183,6 +184,14 @@
 
     </div>
 
+    <div class="map-toolbar">
+        <button type="button" id="refreshRecords">更新圖鑑標記</button>
+        <button type="button" id="fitRecords" class="secondary">查看全部生態紀錄</button>
+        <label><input type="checkbox" id="showRecords" checked style="width:auto"> 顯示生態紀錄</label>
+        <label>篩選觀察站 <select id="recordStation"><option value="">全部觀察站</option></select></label>
+    </div>
+    <p id="recordStatus" role="status">正在載入雲端圖鑑...</p>
+    <p class="note">編號圓點：六個觀察站；橘色圓點：使用者實際 GPS 生態紀錄（重疊位置可點擊查看多筆）。</p>
     <div id="campusMap"></div>
 
     <p id="mapStatus" role="status">
@@ -266,7 +275,7 @@
 </main>
 
 <footer>
-淡江大學校園生態智慧探索平台 V2.2
+淡江大學校園生態智慧探索平台 V2.4
 </footer>
 
 </body>
